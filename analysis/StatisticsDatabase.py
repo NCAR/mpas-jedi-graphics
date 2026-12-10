@@ -6,6 +6,7 @@ from copy import deepcopy
 import datetime as dt
 import glob
 import logging
+import modelsp_utils as mu
 import multiprocessing as mp
 import numpy as np
 import pandas as pd
@@ -250,6 +251,8 @@ class StatsDB:
         binnedStats.destroy()
         del binnedStatsParts
 
+        self.checkNLevels(dsDF['binMethod'].unique())
+
         self.logger.info("Sorting the dataframe index")
 
         indexNames = ['expName', 'fcTDelta', 'cyDTime', 'DiagSpaceGrp',
@@ -293,6 +296,28 @@ class StatsDB:
         createORreplaceDerivedDiagnostics(self.dfw, self.diagnosticConfigs)
 
         self.logger.info('availableDiagnostics: '+str(self.dfw.levels('diagName')))
+
+    def checkNLevels(self, binMethods):
+        '''
+        The top named model-level range (binning_utils.topModelLevelRangeName, e.g. L41to55) ends
+        at modelsp_utils.nlevels, so the binMethod names written at collection time record the
+        nlevels that was used. Stop if it differs from this analysis's nlevels; otherwise the
+        analysis would look for the wrong range name and leave those stats out without an error.
+        '''
+        collected = set()
+        for binMethod in binMethods:
+            match = re.search(bu.topModelLevelRangeRE, str(binMethod))
+            if match is not None:
+                collected.add(int(match.group(1)))
+        if len(collected) > 1:
+            raise ValueError(self.DiagSpaceName+' stats were collected with more than one '+
+                'nlevels: '+str(sorted(collected)))
+        if len(collected) == 1:
+            nlevels = collected.pop()
+            if nlevels != mu.nlevels:
+                raise ValueError(self.DiagSpaceName+' stats were collected with nlevels = '+
+                    str(nlevels)+', but modelsp_utils.nlevels = '+str(mu.nlevels)+
+                    '; set the MPASJEDI_GRAPHICS_NLEVELS environment variable to '+str(nlevels))
 
     def initAttributes(self):
         ## diagnostics (currently unused)

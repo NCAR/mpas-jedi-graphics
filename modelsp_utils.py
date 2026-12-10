@@ -174,9 +174,11 @@ templateVariables = {
 nlevelSurface = 1
 # number of model levels (nVertLevels) in the MPAS mesh. The model-level bins
 # (predefined_configs.py's binLims1D/binLims2D) and the top named model-level range
-# (binning_utils.py's verticalBinFilters) are derived from it, and DiagnoseModelStatistics.py
-# stops if the mesh has a different number of levels.
-nlevels = 55
+# (binning_utils.py's verticalBinFilters) are derived from it. Set it with the
+# MPASJEDI_GRAPHICS_NLEVELS environment variable (default 55), and use the same value for
+# collection and analysis: DiagnoseModelStatistics.py stops if the mesh has a different number
+# of levels, and StatsDB.read() stops if the stats were collected with a different nlevels.
+nlevels = int(os.getenv('MPASJEDI_GRAPHICS_NLEVELS', '55'))
 nlevelsP1 = nlevels+1
 
 #

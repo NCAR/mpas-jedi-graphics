@@ -144,7 +144,8 @@ class DiagnoseModelStatistics():
     # with a different mesh, levels would be left out of them or bins left empty
     if nVertLevels != mu.nlevels:
       raise ValueError('the mesh has '+str(nVertLevels)+' model levels, but modelsp_utils.nlevels = '+
-        str(mu.nlevels)+'; set nlevels in modelsp_utils.py to '+str(nVertLevels))
+        str(mu.nlevels)+'; set the MPASJEDI_GRAPHICS_NLEVELS environment variable to '+
+        str(nVertLevels)+' (default 55)')
     nDiagLevs = len(mu.diagnosticPressures)
 
     dbVals = {}

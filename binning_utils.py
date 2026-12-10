@@ -81,6 +81,13 @@ blankBinFilterFile = 'full'
 #    plot-time-trim consumer above, adding a range here also produces trimmed profile-plot variants
 #    for every model variable binned by vu.modVarLev, not just the one(s) the aggregate mechanism
 #    cares about -- that is intentional.
+# The top named model-level range runs from topModelLevelRangeMin to the model top, so its
+# name records modelsp_utils.nlevels (e.g. L41to55). StatsDB.read() uses that to check that
+# the stats were collected with the same nlevels as the analysis.
+topModelLevelRangeMin = 41
+topModelLevelRangeName = 'L{:02d}to{:02d}'.format(topModelLevelRangeMin, mu.nlevels)
+topModelLevelRangeRE = r'(?:^|_)L{:02d}to(\d+)$'.format(topModelLevelRangeMin)
+
 verticalBinFilters = {
   # vu.obsVarAlt/vu.obsVarImpact units are meters
   # 'jet' reproduces the jet-stream altitude band formerly hardcoded into the now-removed
@@ -110,7 +117,7 @@ verticalBinFilters = {
       'L21to30' : {'minvalue': 21, 'maxvalue': 30},
       'L31to40' : {'minvalue': 31, 'maxvalue': 40},
       # the top range ends at the model top (modelsp_utils.nlevels)
-      'L41to{:02d}'.format(mu.nlevels) : {'minvalue': 41, 'maxvalue': mu.nlevels},
+      topModelLevelRangeName : {'minvalue': topModelLevelRangeMin, 'maxvalue': mu.nlevels},
   },
 }
 
