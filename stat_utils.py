@@ -171,8 +171,8 @@ def centralMoment3(m1, m2, m3):
 
 # central moment 4 in terms of raw moments 1, 2, 3, 4
 def centralMoment4(m1, m2, m3, m4):
-  # m4 - 4*m1*m2 + 6*(m1**2)*m2 - 3*(m1**4)
-  a = np.array([m4, -4*m1*m2, 6*(m1**2)*m2, -3*(m1**4)])
+  # m4 - 4*m1*m3 + 6*(m1**2)*m2 - 3*(m1**4)
+  a = np.array([m4, -4*m1*m3, 6*(m1**2)*m2, -3*(m1**4)])
   a = np.sort(a)
   return np.sum(a)
 
