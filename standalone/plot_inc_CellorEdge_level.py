@@ -10,6 +10,8 @@ from mpl_toolkits.axes_grid1 import make_axes_locatable
 import datetime as dt 
 from datetime import *
 import ast
+import basic_plot_functions as BasicPF
+import modelsp_utils as mu
 import var_utils as vu
 
 #This script is for plotting increments in 2D. 
@@ -24,16 +26,7 @@ USE_GFSANA = ast.literal_eval(str(sys.argv[3])) #convert str to boolean
 if (USE_GFSANA):
     GFSANA_DIR = str(sys.argv[4])
 
-#nums used in 120km:
-if (VAR_NAME =='u'):
-   nums = 122880
-else:
-   nums = 40962
-
 def readdata():
-    xarray = np.arange(0,nums)
-    binsfory = np.arange(0,55)
-     
     datein = datetime.strptime(DATE+'00','%Y%m%d%H%M%S')
     datefile = datein.strftime('%Y-%m-%d_%H.%M.%S')
 
@@ -54,6 +47,10 @@ def readdata():
     nVertL = baknc.dimensions['nVertLevels']
 
     bakmpas = np.array( baknc.variables[VAR_NAME][0,:,:] )
+    # cells (or edges, for u) and levels come from the data
+    xarray = np.arange(0,bakmpas.shape[0])
+    binsfory = np.arange(0,bakmpas.shape[1])
+    zgrid = mu.readZgrid(bakfile)
     if (VAR_NAME == 'pressure_p'):
         pressure = np.array( ananc.variables['pressure'][0,:,:] )
         pressure_base = np.array( ananc.variables['pressure_base'][0,:,:] )
@@ -63,36 +60,28 @@ def readdata():
     ambmpas = anampas - bakmpas
     #plot(xarray,binsfory,anampas,DATE,'MPASANA')
     #plot(xarray,binsfory,bakmpas,DATE,'MPASBAK')
-    plot(xarray,binsfory,ambmpas,DATE,'MPASAMB')
+    plot(xarray,binsfory,ambmpas,DATE,'MPASAMB',zgrid)
     if (USE_GFSANA):
         gfs     = np.array( gfsnc.variables[VAR_NAME][0,:,:] )
         anamgfs = anampas - gfs
         bakmgfs = bakmpas - gfs
 
         #compare with gfsana: plot()
-        plot(xarray,binsfory,anamgfs,DATE,'MPASANA-GFSANA')
-        plot(xarray,binsfory,bakmgfs,DATE,'MPASBAK-GFSANA')
-def plot(xarray,binsfory,model,yyyymmddhh,source):
-    zgrid = np.loadtxt("/glade/work/jban/pandac/fix_input/graphics/zgrid_v55.txt")
+        plot(xarray,binsfory,anamgfs,DATE,'MPASANA-GFSANA',zgrid)
+        plot(xarray,binsfory,bakmgfs,DATE,'MPASBAK-GFSANA',zgrid)
+def plot(xarray,binsfory,model,yyyymmddhh,source,zgrid=None):
 
     fig, ax1 = plt.subplots()
     cmap = 'coolwarm' #'bwr' #'jet'# 'coolwarm'
     model = model.reshape(len(xarray),len(binsfory)).T
     valuemin = np.amin(model) 
     valuemax = np.amax(model)
-    norm = matplotlib.colors.DivergingNorm(vmin=valuemin, vcenter=0, vmax=valuemax)
-    plt.contourf(xarray,binsfory,model,10,vmin=valuemin,vmax=valuemax,norm=norm,cmap=cmap)
+    # TwoSlopeNorm needs vmin < 0 < vmax
+    epsilon = 1.e-8
+    norm = matplotlib.colors.TwoSlopeNorm(vmin=min(valuemin,-epsilon), vcenter=0, vmax=max(valuemax,epsilon))
+    plt.contourf(xarray,binsfory,model,10,norm=norm,cmap=cmap)
     plt.title( source+' '+vu.varDictModel[VAR_NAME][1]+'('+ vu.varDictModel[VAR_NAME][0]+') max=' +str(round(valuemax,4))+' min='+str(round(valuemin,4)))
-    major_ticks = np.arange(0, 56, 5)
-    ax1.set_yticks(major_ticks)
-    ax1.set_ylim([0,54])
-    ax1.set_ylabel('Vertical level',fontsize=15)
-
-    ax2 = ax1.twinx()
-    ax2.set_yticks(major_ticks-1)
-    ax2.set_yticklabels((zgrid[::5]).astype(int))
-
-    ax2.set_ylabel('Height (m)',fontsize=13)
+    BasicPF.levelHeightAxes(ax1, len(binsfory), zgrid)
 
     if ( VAR_NAME == 'u'):
         ax1.set_xlabel( 'Edge',fontsize=15)
