@@ -208,6 +208,19 @@ def readGrid(date=initDate, gridFile=None):
   ncData.close()
   return grid
 
+def readZgrid(gridFile=None, date=initDate):
+  '''
+  Return the interface heights (m, nVertLevels+1 values) of a sea-level MPAS column (the one
+  whose surface is closest to 0 m) from any MPAS file that has zgrid (init, invariant, restart).
+  Only the surface row and that one column are read, so this is cheap on large meshes.
+  '''
+  if gridFile is None:
+    gridFile = getGridFile(date)
+  with Dataset(gridFile, 'r') as ncData:
+    zgrid = ncData.variables['zgrid']
+    iCell = int(np.argmin(np.abs(zgrid[:, 0])))
+    return np.array(zgrid[iCell, :])
+
 def hasVar(varName, ncData):
   return (varName in ncData.variables)
 
