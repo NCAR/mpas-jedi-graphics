@@ -81,7 +81,7 @@ blankBinFilterFile = 'full'
 #    plot-time-trim consumer above, adding a range here also produces trimmed profile-plot variants
 #    for every model variable binned by vu.modVarLev, not just the one(s) the aggregate mechanism
 #    cares about -- that is intentional.
-# The top named model-level range runs from topModelLevelRangeMin to the model top, so its
+# The top named model-level range (if any) runs from topModelLevelRangeMin to the model top, so its
 # name records modelsp_utils.nlevels (e.g. L41to55). StatsDB.read() uses that to check that
 # the stats were collected with the same nlevels as the analysis.
 topModelLevelRangeMin = 41
@@ -116,10 +116,13 @@ verticalBinFilters = {
       'L11to20' : {'minvalue': 11, 'maxvalue': 20},
       'L21to30' : {'minvalue': 21, 'maxvalue': 30},
       'L31to40' : {'minvalue': 31, 'maxvalue': 40},
-      # the top range ends at the model top (modelsp_utils.nlevels)
-      topModelLevelRangeName : {'minvalue': topModelLevelRangeMin, 'maxvalue': mu.nlevels},
   },
 }
+# the top range ends at the model top (modelsp_utils.nlevels). A mesh with fewer than
+# topModelLevelRangeMin levels gets no top range; it would be backwards (e.g. L41to32) and empty.
+if mu.nlevels >= topModelLevelRangeMin:
+  verticalBinFilters[vu.modVarLev][topModelLevelRangeName] = {
+    'minvalue': topModelLevelRangeMin, 'maxvalue': mu.nlevels}
 
 def verticalRanges(binVarKey):
   '''
