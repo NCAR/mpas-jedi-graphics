@@ -39,15 +39,11 @@ class BiasCorrectedObs:
 class BiasCorrection:
     def __init__(self):
         self.baseVars = []
-        self.baseVars.append(vu.selfOMMValue)
-        self.baseVars.append(vu.selfHofXValue)
-        self.baseVars.append(vu.selfObsValue)
+        self.baseVars.append(vu.selfBCValue)
 
     def evaluate(self, dbVals, insituParameters):
-        omm_bc = dbVals[insituParameters[vu.selfOMMValue]]
-        mod = dbVals[insituParameters[vu.selfHofXValue]]
-        obs = dbVals[insituParameters[vu.selfObsValue]]
-        return np.subtract(np.add(mod, omm_bc), obs)
+        # the bias correction b that UFO adds to H(x), as saved by OOPS in the ObsBias group
+        return deepcopy(dbVals[insituParameters[vu.selfBCValue]])
 
 
 class BiasCorrectedObsMinusModel:
@@ -134,7 +130,8 @@ class NonBiasCorrectedObsMinusModel(bu.InsituLocFunction):
         omm_bc = self._variables[vu.selfOMMValue]
         bc = self._variables[vu.selfBCValue]
 
-        return np.subtract(omm_bc, bc)
+        # omm_bc = y - (H(x) + b), since UFO adds the bias correction b to H(x)
+        return np.add(omm_bc, bc)
 
 
 class RelativeBiasCorrectedObsMinusModel:
