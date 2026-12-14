@@ -151,6 +151,27 @@ class RelativeBiasCorrectedObsMinusModel:
         return np.multiply(omm_bc, 100.0)
 
 
+class RelativeNonBiasCorrectedObsMinusModel:
+    def __init__(self):
+        self.baseVars = []
+        self.baseVars.append(vu.selfOMMValue)
+        self.baseVars.append(vu.selfBCValue)
+        self.baseVars.append(vu.selfObsValue)
+
+    def evaluate(self, dbVals, insituParameters):
+        omm_bc = dbVals[insituParameters[vu.selfOMMValue]]
+        bc = dbVals[insituParameters[vu.selfBCValue]]
+        obs = dbVals[insituParameters[vu.selfObsValue]]
+
+        # omm_bc = y - (H(x) + b), since UFO adds the bias correction b to H(x)
+        omm_nobc = np.add(omm_bc, bc)
+        valid = bu.greatBound(np.abs(obs), 0.0, False)
+        omm_nobc[valid] = np.divide(omm_nobc[valid], obs[valid])
+        omm_nobc[~valid] = np.nan
+
+        return np.multiply(omm_nobc, 100.0)
+
+
 class ObsMinusModel:
     def __init__(self):
         self.baseVars = []
@@ -1103,12 +1124,12 @@ availableDiagnostics = {
         'label': r'$\frac{A-B}{y} \times 100$',
     },
     'rltv_omb_nobc': {
-        'variable': RelativeObsMinusModel,
+        'variable': RelativeNonBiasCorrectedObsMinusModel,
         'iter': 'bg',
         'label': r'$\frac{O-B}{O} \times 100$',
     },
     'rltv_oma_nobc': {
-        'variable': RelativeObsMinusModel,
+        'variable': RelativeNonBiasCorrectedObsMinusModel,
         'iter': 'an',
         'label': r'$\frac{O-A}{O} \times 100$',
     },
