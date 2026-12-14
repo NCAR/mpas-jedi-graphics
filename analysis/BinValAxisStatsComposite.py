@@ -38,17 +38,9 @@ class BinValAxisStatsComposite(AnalysisBase):
         self.binVarDict = {
             vu.obsVarAlt: {
               'statsfunc': bpf.plotCompositeProfile,
-              'binFilter': {
-                # maximum altitude to show on all figures
-                'maxvalue': 30000.,
-              },
             },
             vu.obsVarImpact: {
               'statsfunc': bpf.plotCompositeProfile,
-              'binFilter': {
-                # maximum altitude to show on all figures
-                'maxvalue': 30000.,
-              },
             },
             vu.obsVarACI: {'statsfunc': bpf.plotCompositeSeries, 'binVarTier': 3},
             vu.obsVarCI: {'statsfunc': bpf.plotfitRampComposite},
