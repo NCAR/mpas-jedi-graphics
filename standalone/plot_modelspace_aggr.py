@@ -79,11 +79,9 @@ def readdata():
 
                 BasicPF.plot2D(fig,
                     xlabeltime,ylevels, k,
-                    title, statDiagLabel, indepLabel,
-                    BasicPF.defaultIndepConfig,
-                    BasicPF.defaultIndepConfig,
-                    sciTicks, logScale, centralValue,
-                    ny, nx, nsubplots, iplot,
+                    title=title, xLabel='Lead Time', yLabel=indepLabel, cLabel=statDiagLabel,
+                    sciTicks=sciTicks, logScale=logScale, centralValue=centralValue,
+                    ny=ny, nx=nx, nplots=nsubplots, iplot=iplot,
                     dmin = dmin, dmax = dmax,
                     interiorLabels = interiorLabels,
                 )
