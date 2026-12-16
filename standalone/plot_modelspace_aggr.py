@@ -14,6 +14,13 @@ import modelsp_utils as mu
 
 def readdata():
 
+   # heights for the level axis of plotTimeserial2D; skipped if there is no grid file
+   try:
+       zgrid = mu.readZgrid()
+   except (FileNotFoundError, OSError, KeyError) as e:
+       print('no height axis: could not read zgrid from', mu.getGridFile(), '('+str(e)+')')
+       zgrid = None
+
    for metrics in mu.allFileStats:
        for varName in mu.varNames3d:
            for latBand in mu.latBands:
@@ -72,11 +79,9 @@ def readdata():
 
                 BasicPF.plot2D(fig,
                     xlabeltime,ylevels, k,
-                    title, statDiagLabel, indepLabel,
-                    BasicPF.defaultIndepConfig,
-                    BasicPF.defaultIndepConfig,
-                    sciTicks, logScale, centralValue,
-                    ny, nx, nsubplots, iplot,
+                    title=title, xLabel='Lead Time', yLabel=indepLabel, cLabel=statDiagLabel,
+                    sciTicks=sciTicks, logScale=logScale, centralValue=centralValue,
+                    ny=ny, nx=nx, nplots=nsubplots, iplot=iplot,
                     dmin = dmin, dmax = dmax,
                     interiorLabels = interiorLabels,
                 )
@@ -89,7 +94,7 @@ def readdata():
                  for iexp in range(1,mu.nExp):
                      #             target_exp - control_exp
                      alldiffdata = arraylist[iexp]-arraylist[0]
-                     BasicPF.plotTimeserial2D(alldiffdata,xlabeltime,ylevels,varNamesListUse+mu.expNames[iexp]+'-RMS'+mu.expNames[0])
+                     BasicPF.plotTimeserial2D(alldiffdata,xlabeltime,ylevels,varNamesListUse+mu.expNames[iexp]+'-RMS'+mu.expNames[0],zgrid=zgrid)
 
 def main():
     readdata()

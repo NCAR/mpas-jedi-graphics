@@ -371,15 +371,50 @@ def scatterMapFields(
   plt.savefig(filename, dpi=200, bbox_inches='tight')
   plt.close()
 
-def plotTimeserial2D(Stats,xlabeltime,ylevels,VarName):
+def levelHeightAxes(ax, nY, zgrid=None, every=None):
+    '''
+    Label ax's y-axis with the 0-based model-level index 0..nY-1, ticked every `every` levels
+    (default: a multiple of 5 that gives at most about 12 ticks).
+    If zgrid (interface heights, nVertLevels+1 values) is given, add a twin y-axis with the
+    height of each ticked level: interface heights when nY == len(zgrid) (e.g. w), otherwise
+    mid-level heights when nY == len(zgrid)-1. Returns the twin axis, or None.
+    '''
+    if every is None:
+        every = 5*int(np.ceil(nY/60.))
+    ticks = np.arange(0, nY, every)
+    ax.set_yticks(ticks)
+    ax.set_ylim([0, nY-1])
+    ax.set_ylabel('Vertical level',fontsize=15)
+
+    if zgrid is None:
+        return None
+    zgrid = np.asarray(zgrid)
+    if nY == len(zgrid):
+        heights = zgrid
+    elif nY == len(zgrid)-1:
+        heights = 0.5*(zgrid[:-1] + zgrid[1:])
+    else:
+        _logger.warning(f"levelHeightAxes: {nY} levels do not match zgrid with {len(zgrid)} "
+                        "interfaces; leaving out the height axis")
+        return None
+
+    ax2 = ax.twinx()
+    ax2.set_ylim(ax.get_ylim())
+    ax2.set_yticks(ticks)
+    ax2.set_yticklabels(np.round(heights[ticks]).astype(int))
+    ax2.set_ylabel('Height (m)',fontsize=13)
+    return ax2
+
+def plotTimeserial2D(Stats,xlabeltime,ylevels,VarName,zgrid=None):
 #================================================================
 #INPUTS:
 # Stats      - statistics
 # xlabeltime - time labels for x-axis
 # ylevels    - vertical levels for y-axis
 # VarName    - variable name
+# zgrid      - (optional) interface heights (m) for a height axis, e.g. from
+#              modelsp_utils.readZgrid()
 #================================================================
-    zgrid = np.loadtxt("/glade/work/jban/pandac/fix_input/graphics/zgrid_v55.txt")
 
     fig, ax1 = plt.subplots()
 
@@ -408,19 +443,10 @@ def plotTimeserial2D(Stats,xlabeltime,ylevels,VarName):
         else:
             xi=4
         #print('xi= '+str(xi)+' valuemin= ',str(valuemin)+' valuemax= ',str(valuemax))
-        norm = mcolors.DivergingNorm(vmin=valuemin, vcenter=0, vmax=valuemax)
-        plt.contourf(xarray,ylevels,Stats,40,vmin=valuemin, vmax=valuemax,norm=norm,cmap=cmap)
+        norm = mcolors.TwoSlopeNorm(vmin=valuemin, vcenter=0, vmax=valuemax)
+        plt.contourf(xarray,ylevels,Stats,40,norm=norm,cmap=cmap)
     xarray = range(len(xlabeltime))
-    major_ticks = np.arange(0, 56, 5)
-    ax1.set_yticks(major_ticks)
-    ax1.set_ylim([0,54])
-    ax1.set_ylabel('Vertical level',fontsize=15)
-
-    ax2 = ax1.twinx()
-    ax2.set_yticks(major_ticks-1)
-    ax2.set_yticklabels((zgrid[::5]).astype(int))
-
-    ax2.set_ylabel('Height (m)',fontsize=13)
+    levelHeightAxes(ax1, len(ylevels), zgrid)
 
     FCDay = ''.join(VarName.split("_")[1:][:-3])
     if (FCDay == 'day0.0'):
