@@ -763,7 +763,7 @@ DiagSpaceConfig = {
     },
     'iasi_metop-c': {
         'DiagSpaceGrp': radiance_s,
-        'process': False,
+        'process': True,
         'anGrp': iasiGrp,
         'binVarConfigs': polarBinVars,
         'diagNames': pconf.absDiagnostics | pconf.absSigmaDiagnostics | pconf.nobcDiagnostics,
