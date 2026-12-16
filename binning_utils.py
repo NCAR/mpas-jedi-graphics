@@ -6,6 +6,7 @@ from copy import deepcopy
 import inspect
 import itertools
 import logging
+import modelsp_utils as mu
 import numpy as np
 import os
 import plot_utils as pu
@@ -80,6 +81,13 @@ blankBinFilterFile = 'full'
 #    plot-time-trim consumer above, adding a range here also produces trimmed profile-plot variants
 #    for every model variable binned by vu.modVarLev, not just the one(s) the aggregate mechanism
 #    cares about -- that is intentional.
+# The top named model-level range (if any) runs from topModelLevelRangeMin to the model top, so its
+# name records modelsp_utils.nlevels (e.g. L41to55). StatsDB.read() uses that to check that
+# the stats were collected with the same nlevels as the analysis.
+topModelLevelRangeMin = 41
+topModelLevelRangeName = 'L{:02d}to{:02d}'.format(topModelLevelRangeMin, mu.nlevels)
+topModelLevelRangeRE = r'(?:^|_)L{:02d}to(\d+)$'.format(topModelLevelRangeMin)
+
 verticalBinFilters = {
   # vu.obsVarAlt/vu.obsVarImpact units are meters
   # 'jet' reproduces the jet-stream altitude band formerly hardcoded into the now-removed
@@ -108,9 +116,13 @@ verticalBinFilters = {
       'L11to20' : {'minvalue': 11, 'maxvalue': 20},
       'L21to30' : {'minvalue': 21, 'maxvalue': 30},
       'L31to40' : {'minvalue': 31, 'maxvalue': 40},
-      'L41to55' : {'minvalue': 41, 'maxvalue': 55},
   },
 }
+# the top range ends at the model top (modelsp_utils.nlevels). A mesh with fewer than
+# topModelLevelRangeMin levels gets no top range; it would be backwards (e.g. L41to32) and empty.
+if mu.nlevels >= topModelLevelRangeMin:
+  verticalBinFilters[vu.modVarLev][topModelLevelRangeName] = {
+    'minvalue': topModelLevelRangeMin, 'maxvalue': mu.nlevels}
 
 def verticalRanges(binVarKey):
   '''
