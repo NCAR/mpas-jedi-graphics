@@ -986,7 +986,7 @@ availableDiagnostics = {
     'bc': {
         'variable': BiasCorrection,
         'iter': 'an',
-        'label': r'$y_{bc}$',
+        'label': r'$b$',
     },
     'omb': {
         'variable': BiasCorrectedObsMinusModel,
@@ -1114,12 +1114,12 @@ availableDiagnostics = {
     'rltv_omb_nobc': {
         'variable': RelativeNonBiasCorrectedObsMinusModel,
         'iter': 'bg',
-        'label': r'$\frac{O-B}{O} \times 100$',
+        'label': r'$\frac{O_{orig}-B}{O} \times 100$',
     },
     'rltv_oma_nobc': {
         'variable': RelativeNonBiasCorrectedObsMinusModel,
         'iter': 'an',
-        'label': r'$\frac{O-A}{O} \times 100$',
+        'label': r'$\frac{O_{orig}-A}{O} \times 100$',
     },
     'amb_o_omb': {
         'variable': AnalysisMinusBackgroundOverObsMinusBackground,
