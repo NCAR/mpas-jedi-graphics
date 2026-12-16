@@ -196,6 +196,20 @@ class DiagnoseObsStatistics:
     logger.info('Calculating diagnostic statistics')
     logger.info("with "+str(self.nprocs)+" out of "+str(mp.cpu_count())+" processors")
 
+    def taskDBVals(varName, diagnosticConfig):
+      # only the database values one (varName, diagnostic) task uses, from the same dbVars lists that
+      # selected what to read above; passing all of dbVals copies every variable of the ObsSpace to a
+      # worker for every task
+      keys = set()
+      for grpVar in diagnosticConfig['BinFunction'].dbVars(varName, diagnosticConfig['outerIter']):
+        keys.add(grpVar)
+        if diagnosticConfig[vu.ensemble]:
+          for memStr in jdbs.keys():
+            if memStr != vu.mean: keys.add(grpVar+memStr)
+      for binMethod in binMethods.values():
+        keys.update(binMethod.dbVars(varName, diagnosticConfig['outerIter']))
+      return {k: dbVals[k] for k in keys if k in dbVals}
+
     subStats = []
     for varName in obsVars:
       # collect stats for all diagnosticConfigs
@@ -215,7 +229,7 @@ class DiagnoseObsStatistics:
         else:
           subStats.append(workers.apply_async(self._processBinMethods,
             args=(
-              dbVals,
+              taskDBVals(varName, diagnosticConfig),
               ObsSpaceGrp,
               varName,
               diagName, diagnosticConfig,
