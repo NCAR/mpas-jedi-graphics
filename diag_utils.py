@@ -24,18 +24,6 @@ def negativeSafeSqrt(q):
     return q_
 
 
-class BiasCorrectedObs:
-    def __init__(self):
-        self.baseVars = []
-        self.baseVars.append(vu.selfOMMValue)
-        self.baseVars.append(vu.selfHofXValue)
-
-    def evaluate(self, dbVals, insituParameters):
-        omm_bc = dbVals[insituParameters[vu.selfOMMValue]]
-        mod = dbVals[insituParameters[vu.selfHofXValue]]
-        return np.add(mod, omm_bc)
-
-
 class BiasCorrection:
     def __init__(self):
         self.baseVars = []
@@ -1139,10 +1127,6 @@ availableDiagnostics = {
     },
     'obs': {
         'variable': vu.selfObsValue,
-        'label': r'$y$',
-    },
-    'obs_bc': {
-        'variable': BiasCorrectedObs,
         'label': r'$y$',
     },
     'h(x)': {
