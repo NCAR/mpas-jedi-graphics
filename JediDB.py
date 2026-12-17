@@ -252,13 +252,15 @@ class NCFileHandle(FileHandle):
 # HDF5, including 2D variables
 # ObsSpace IODA-v2
 class HDF2DtoArray1D():
-  def __init__(self, h, var2D, index):
-    self.h = h
+  def __init__(self, fh, var2D, index):
+    # fh: the HDFFileHandle, which reads each 2D dataset once (read2D)
+    self.fh = fh
     self.var2D = var2D
     self.index = index
 
   def get(self):
-    return self.h[self.var2D][:,self.index]
+    # a copy, so that callers cannot modify the cached dataset
+    return self.fh.read2D(self.var2D)[:,self.index].copy()
 
 class HDFFileHandle(FileHandle):
   def __init__(self, File, mode):
@@ -267,6 +269,10 @@ class HDFFileHandle(FileHandle):
     self.fileFormat = vu.hdfFileFormat
     self.h = h5.File(File, mode)
     self.nlocs = self.h['Location'].size
+
+    # 2D (location x channel) datasets, each read once in full: reading them one column (channel) at a time
+    # reads the whole chunked dataset for every column
+    self._cache2D = {}
 
     varlist = []
     for node in self.h:
@@ -290,7 +296,7 @@ class HDFFileHandle(FileHandle):
       elif len(shape) == 2:
         # assign proxy HDF2DtoArray1D objects along second dimension
         for ii, d2Value in enumerate(dims[1]):
-          self.variables[vu.appendSuffix(var, d2Value)] = HDF2DtoArray1D(self.h, var, ii)
+          self.variables[vu.appendSuffix(var, d2Value)] = HDF2DtoArray1D(self, var, ii)
       else:
         _logger.error('HDFFileHandle.init: unable to handle more than 2 dimensions')
 
@@ -313,8 +319,14 @@ class HDFFileHandle(FileHandle):
     else:
       _logger.error('HDFFileHandle.singleVarAtLocations: unsupported type')
 
+  def read2D(self, var2D):
+    if var2D not in self._cache2D:
+      self._cache2D[var2D] = self.h[var2D][:]
+    return self._cache2D[var2D]
+
   def close(self):
     super().close()
+    self._cache2D = {}
     self.h.close()
 
 
