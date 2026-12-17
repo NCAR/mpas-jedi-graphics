@@ -17,6 +17,32 @@ import stat_utils as su
 from typing import List
 import var_utils as vu
 
+def channelOf(varName):
+    '''channel number from the integer suffix of varName (as in StatsDB.initAttributes), -1 if none'''
+    for c in list(range(len(varName))):
+        sub = varName[c:]
+        if pu.isint(sub): return int(sub)
+    return -1
+
+def selectedVarNames(varNames, DiagSpaceName):
+    '''the variables AnalysisBase will analyze, from the DiagSpaceConfig 'analyzed channels' (when all
+    varNames have a channel number) or 'analyzed variables' (otherwise), the same rule as in AnalysisBase;
+    None means all (no selection configured, or it selects nothing or everything in varNames)'''
+    from config import DiagSpaceConfig
+    dsConf = DiagSpaceConfig.get(DiagSpaceName, {})
+    chlist = [channelOf(v) for v in varNames]
+    if any(ch < 0 for ch in chlist):
+        select = dsConf.get('analyzed variables', None)
+        if select is None: return None
+        keep = [v for v in varNames if v in list(select)]
+    else:
+        select = dsConf.get('analyzed channels', None)
+        if select is None: return None
+        select = set(select)
+        keep = [v for v, ch in zip(varNames, chlist) if ch in select]
+    if len(keep) == 0 or len(keep) == len(varNames): return None
+    return keep
+
 class MultipleBinnedStatistics():
     def __init__(self, nrows):
         self.nrows = nrows
@@ -30,8 +56,16 @@ class MultipleBinnedStatistics():
             self.values[statName] = np.empty(nrows, float)
 
     @classmethod
-    def read(cls, statsFile, expName, fcTDelta, cyDTime):
+    def read(cls, statsFile, expName, fcTDelta, cyDTime, DiagSpaceName=None):
         statsDict = statsFile.read()
+        # keep only the variables/channels that will be analyzed (see selectedVarNames), which reduces
+        # memory for spaces with many channels; with DiagSpaceName=None, all variables are kept
+        if DiagSpaceName is not None:
+            varNames = np.asarray(statsDict['varName'])
+            keep = selectedVarNames(list(np.unique(varNames)), DiagSpaceName)
+            if keep is not None:
+                mask = np.isin(varNames, keep)
+                statsDict = {key: np.asarray(val)[mask] for key, val in statsDict.items()}
         nrows = len(statsDict[su.fileStatAttributes[0]])
         statsDict['expName'] = np.full(nrows, expName)
         statsDict['fcTDelta'] = np.full(nrows, fcTDelta)
@@ -204,7 +238,8 @@ class StatsDB:
         nprocs = min(mp.cpu_count(), np)
 
         # Read stats for this DiagSpaceName
-        self.logger.info("Reading intermediate statistics files")
+        self.logger.info("Reading intermediate statistics files (only the analyzed variables/channels, "+
+                         "DiagSpaceConfig 'analyzed channels'/'analyzed variables', when configured)")
         self.logger.info("with "+str(nprocs)+" out of "+str(mp.cpu_count())+" processors")
         workers = mp.Pool(nprocs)
         binnedStatsParts = []
@@ -227,7 +262,7 @@ class StatsDB:
                     if (os.path.exists(statsFile.fileName()+'.nc') or
                         os.path.exists(statsFile.fileName()+'.h5')):
                         binnedStatsParts.append(workers.apply_async(MultipleBinnedStatistics.read,
-                            args = (statsFile, expName, fcTDelta, cyDTime)))
+                            args = (statsFile, expName, fcTDelta, cyDTime, self.DiagSpaceName)))
                     else:
                         missingFiles.append(statsFile.fileName())
 
