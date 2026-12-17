@@ -24,30 +24,14 @@ def negativeSafeSqrt(q):
     return q_
 
 
-class BiasCorrectedObs:
-    def __init__(self):
-        self.baseVars = []
-        self.baseVars.append(vu.selfOMMValue)
-        self.baseVars.append(vu.selfHofXValue)
-
-    def evaluate(self, dbVals, insituParameters):
-        omm_bc = dbVals[insituParameters[vu.selfOMMValue]]
-        mod = dbVals[insituParameters[vu.selfHofXValue]]
-        return np.add(mod, omm_bc)
-
-
 class BiasCorrection:
     def __init__(self):
         self.baseVars = []
-        self.baseVars.append(vu.selfOMMValue)
-        self.baseVars.append(vu.selfHofXValue)
-        self.baseVars.append(vu.selfObsValue)
+        self.baseVars.append(vu.selfBCValue)
 
     def evaluate(self, dbVals, insituParameters):
-        omm_bc = dbVals[insituParameters[vu.selfOMMValue]]
-        mod = dbVals[insituParameters[vu.selfHofXValue]]
-        obs = dbVals[insituParameters[vu.selfObsValue]]
-        return np.subtract(np.add(mod, omm_bc), obs)
+        # the bias correction b that UFO adds to H(x), as saved by OOPS in the ObsBias group
+        return deepcopy(dbVals[insituParameters[vu.selfBCValue]])
 
 
 class BiasCorrectedObsMinusModel:
@@ -134,7 +118,8 @@ class NonBiasCorrectedObsMinusModel(bu.InsituLocFunction):
         omm_bc = self._variables[vu.selfOMMValue]
         bc = self._variables[vu.selfBCValue]
 
-        return np.subtract(omm_bc, bc)
+        # omm_bc = y - (H(x) + b), since UFO adds the bias correction b to H(x)
+        return np.add(omm_bc, bc)
 
 
 class RelativeBiasCorrectedObsMinusModel:
@@ -152,6 +137,27 @@ class RelativeBiasCorrectedObsMinusModel:
         omm_bc[~valid] = np.nan
 
         return np.multiply(omm_bc, 100.0)
+
+
+class RelativeNonBiasCorrectedObsMinusModel:
+    def __init__(self):
+        self.baseVars = []
+        self.baseVars.append(vu.selfOMMValue)
+        self.baseVars.append(vu.selfBCValue)
+        self.baseVars.append(vu.selfObsValue)
+
+    def evaluate(self, dbVals, insituParameters):
+        omm_bc = dbVals[insituParameters[vu.selfOMMValue]]
+        bc = dbVals[insituParameters[vu.selfBCValue]]
+        obs = dbVals[insituParameters[vu.selfObsValue]]
+
+        # omm_bc = y - (H(x) + b), since UFO adds the bias correction b to H(x)
+        omm_nobc = np.add(omm_bc, bc)
+        valid = bu.greatBound(np.abs(obs), 0.0, False)
+        omm_nobc[valid] = np.divide(omm_nobc[valid], obs[valid])
+        omm_nobc[~valid] = np.nan
+
+        return np.multiply(omm_nobc, 100.0)
 
 
 class ObsMinusModel:
@@ -980,7 +986,7 @@ availableDiagnostics = {
     'bc': {
         'variable': BiasCorrection,
         'iter': 'an',
-        'label': r'$y_{bc}$',
+        'label': r'$b$',
     },
     'omb': {
         'variable': BiasCorrectedObsMinusModel,
@@ -1106,14 +1112,14 @@ availableDiagnostics = {
         'label': r'$\frac{A-B}{y} \times 100$',
     },
     'rltv_omb_nobc': {
-        'variable': RelativeObsMinusModel,
+        'variable': RelativeNonBiasCorrectedObsMinusModel,
         'iter': 'bg',
-        'label': r'$\frac{O-B}{O} \times 100$',
+        'label': r'$\frac{O_{orig}-B}{O} \times 100$',
     },
     'rltv_oma_nobc': {
-        'variable': RelativeObsMinusModel,
+        'variable': RelativeNonBiasCorrectedObsMinusModel,
         'iter': 'an',
-        'label': r'$\frac{O-A}{O} \times 100$',
+        'label': r'$\frac{O_{orig}-A}{O} \times 100$',
     },
     'amb_o_omb': {
         'variable': AnalysisMinusBackgroundOverObsMinusBackground,
@@ -1121,10 +1127,6 @@ availableDiagnostics = {
     },
     'obs': {
         'variable': vu.selfObsValue,
-        'label': r'$y$',
-    },
-    'obs_bc': {
-        'variable': BiasCorrectedObs,
         'label': r'$y$',
     },
     'h(x)': {
