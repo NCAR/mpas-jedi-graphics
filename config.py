@@ -51,6 +51,13 @@ surfBinVars = deepcopy(obsBinVars)
 surfBinVars[pconf.LonLat2D] += [bu.noBinMethod]
 surfBinVars[vu.obsVarLat] += [bu.latbandsMethod]
 
+###################################################
+## binVarConfigs for total column ozone (OMPS TOZ)
+###################################################
+# as surface observations, plus polar latitude bands (spring polar ozone)
+tozBinVars = deepcopy(surfBinVars)
+tozBinVars[vu.obsVarLat] += [bu.polarlatbandsMethod]
+
 ##########################################################
 ## binVarConfigs for profile obs w/ pressure vertical bins
 ##########################################################
@@ -348,6 +355,7 @@ iasiGrp = 'iasi'
 crisGrp = 'cris'
 modelGrp = 'model'
 tmsGrp = 'tms'
+ompsGrp = 'omps'
 
 anGroupConfig = {
     convGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '00:50:00'},
@@ -360,6 +368,7 @@ anGroupConfig = {
     mhscldGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '00:50:00'},
     atmsGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '00:50:00'},
     tmsGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '00:50:00'},
+    ompsGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '00:30:00'},
     iasiGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '03:50:00'},
     crisGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '03:50:00'},
     modelGrp: {'npwork': 1, 'npread': 128, 'analyze walltime': '03:30:00'},
@@ -441,6 +450,28 @@ DiagSpaceConfig = {
         'anGrp': convGrp,
         'binVarConfigs': surfBinVars,
         'diagNames': pconf.absDiagnostics | pconf.absSigmaDiagnostics,
+    },
+#total column ozone (ozoneColumn, in the units of the files, mol m-2)
+    'omps_toz_n20': {
+        'DiagSpaceGrp': sfc_s,
+        'process': True,
+        'anGrp': ompsGrp,
+        'binVarConfigs': tozBinVars,
+        'diagNames': pconf.absDiagnostics | pconf.absSigmaDiagnostics | pconf.rltvDiagnostics,
+    },
+    'omps_toz_n21': {
+        'DiagSpaceGrp': sfc_s,
+        'process': True,
+        'anGrp': ompsGrp,
+        'binVarConfigs': tozBinVars,
+        'diagNames': pconf.absDiagnostics | pconf.absSigmaDiagnostics | pconf.rltvDiagnostics,
+    },
+    'omps_toz_npp': {
+        'DiagSpaceGrp': sfc_s,
+        'process': True,
+        'anGrp': ompsGrp,
+        'binVarConfigs': tozBinVars,
+        'diagNames': pconf.absDiagnostics | pconf.absSigmaDiagnostics | pconf.rltvDiagnostics,
     },
     'sondes': {
         'DiagSpaceGrp': profile_s,
@@ -732,7 +763,7 @@ DiagSpaceConfig = {
     },
     'iasi_metop-c': {
         'DiagSpaceGrp': radiance_s,
-        'process': False,
+        'process': True,
         'anGrp': iasiGrp,
         'binVarConfigs': polarBinVars,
         'diagNames': pconf.absDiagnostics | pconf.absSigmaDiagnostics | pconf.nobcDiagnostics,

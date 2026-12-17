@@ -76,6 +76,7 @@ varDictObs = {
     'windEastward': ['m/s', 'U'],
     'windNorthward': ['m/s', 'V'],
     'atmosphericRefractivity': ['%', 'Ref'],
+    'ozoneColumn': ['mol m-2', 'TOZ'],
     'specificHumidity': ['kg/kg', 'qv'],
     'stationPressure': ['Pa', 'Ps'],
     'virtualTemperature': ['K', 'Tv'],
